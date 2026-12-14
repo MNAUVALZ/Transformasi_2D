@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>2D Transformation Simulator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar"><h1>2D Transformation Simulator</h1><span>Grafika Komputer</span></header>
+
+  <main class="app">
+    <div class="toolbar" role="toolbar" aria-label="Kontrol tampilan">
+      <button id="btnZoomIn" class="icon" aria-label="Perbesar" title="Perbesar (Ctrl +)">+</button>
+      <button id="btnZoomOut" class="icon" aria-label="Perkecil" title="Perkecil (Ctrl −)">−</button>
+      <button id="btnHome" class="icon" aria-label="Tampilan awal" title="Tampilan awal (Ctrl 0)">⌂</button>
+      <span class="sep"></span>
+      <button id="btnUndo" class="icon" aria-label="Undo" title="Undo langkah terakhir (Ctrl Z)" disabled>↶</button>
+      <button id="btnReset" class="icon" aria-label="Reset" title="Reset: kembalikan objek ke posisi awal">↺</button>
+      <span class="sep"></span>
+      <label class="switch compact" title="Aktif: titik menempel ke bilangan bulat saat digambar atau diseret">
+        <input type="checkbox" id="snap" checked><span class="track"></span><span>Snap ke grid</span>
+      </label>
+      <span class="spacer"></span>
+      <span id="cursorInfo">x = 0, y = 0</span>
+      <span class="legend">
+        <span><i class="dot a"></i>Objek awal</span>
+        <span><i class="dot b"></i>Hasil</span>
+      </span>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="canvas" role="img" aria-label="Bidang koordinat 2D untuk simulasi transformasi"></canvas>
+    </div>
+
+    <section class="dock" aria-label="Pengaturan transformasi">
+      <div class="dock-grid">
+        <div class="grp">
+          <label class="switch"><input type="checkbox" id="useT" checked><span class="track"></span><span>Translasi</span></label>
+          <div class="params">
+            <label class="inl">Tx<input type="number" id="tx" class="mini" value="3" step="any"></label>
+            <label class="inl">Ty<input type="number" id="ty" class="mini" value="2" step="any"></label>
+          </div>
+        </div>
+
+        <div class="grp">
+          <div class="line">
+            <label class="switch"><input type="checkbox" id="useR"><span class="track"></span><span>Rotasi</span></label>
+            <label class="inl params"><input type="number" id="angle" class="mini" value="90" step="any" aria-label="Sudut rotasi dalam derajat">°</label>
+          </div>
+          <div class="rangerow">
+            <span>−360°</span>
+            <input type="range" id="angleRange" min="-360" max="360" step="1" value="90" aria-label="Geser untuk mengubah sudut rotasi" title="Geser untuk mengubah sudut">
+            <span>360°</span>
+          </div>
+        </div>
+
+        <div class="grp wide">
+          <label class="switch"><input type="checkbox" id="useF"><span class="track"></span><span>Refleksi</span></label>
+          <div class="seg4" role="radiogroup" aria-label="Pilihan refleksi">
+            <label><input type="radio" name="axis" value="x" checked><span>Sumbu X</span></label>
+            <label><input type="radio" name="axis" value="y"><span>Sumbu Y</span></label>
+            <label><input type="radio" name="axis" value="yx"><span>y = x</span></label>
+            <label title="Pencerminan terhadap titik pusat P"><input type="radio" name="axis" value="origin"><span>Titik P</span></label>
+          </div>
+        </div>
+
+        <div class="grp">
+          <div class="line">
+            <label class="switch"><input type="checkbox" id="useD"><span class="track"></span><span>Dilatasi</span></label>
+            <label class="inl params">k<input type="number" id="scale" class="mini" value="2" step="0.1"></label>
+          </div>
+          <p class="hint">k = 2 → 2× lebih besar. k = 0.5 → setengahnya.</p>
+        </div>
+
+        <div class="grp" title="Acuan rotasi, dilatasi, dan refleksi Titik P. Awalnya (0, 0).">
+          <span class="lbl">Titik pusat P</span>
+          <div class="params">
+            <label class="inl">x<input type="number" id="px" class="mini" value="0" step="any"></label>
+            <label class="inl">y<input type="number" id="py" class="mini" value="0" step="any"></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock-foot">
+        <span id="summary"></span>
+        <label class="switch compact"><input type="checkbox" id="useAnim" checked><span class="track"></span><span>Animasi</span></label>
+        <button id="btnApply" class="primary big">Transformasi</button>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="Informasi koordinat">
+      <section class="card info">
+        <h2>Informasi Koordinat</h2>
+        <label class="field" for="shape"><span>Pilihan Objek</span></label>
+        <select id="shape">
+          <option value="triangle">Segitiga</option>
+          <option value="square">Persegi</option>
+          <option value="rectangle">Persegi Panjang</option>
+          <option value="custom">Objek Kustom</option>
+        </select>
+        <label class="field">
+          <span>Input Koordinat Titik</span>
+          <textarea id="ptsInput" rows="2" placeholder="(1,1) (4,1) (3,4)  minimal 3 titik, desimal pakai titik"></textarea>
+        </label>
+        <div class="btnrow">
+          <button id="btnDraw" class="secondary">Gambar di Canvas</button>
+          <button id="btnBuild" class="secondary">Buat Objek</button>
+        </div>
+        <div class="tablewrap">
+          <table id="infoTable">
+            <thead>
+              <tr><th>Titik</th><th class="before">Sebelum</th><th class="after">Sesudah</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <div id="msg" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
